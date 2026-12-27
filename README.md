@@ -69,3 +69,5 @@ python3 tools/build.py data
 ```
 
 You need Python 3, Node and ffmpeg. The narration also needs `pip install kokoro-onnx soundfile` and the Kokoro model files, given as `KOKORO_MODEL` and `KOKORO_VOICES`.
+
+`tools/preview.py` makes a copy in `.preview/` with the sounds joined into a few files, for hosts that limit the number of files.

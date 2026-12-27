@@ -5,12 +5,24 @@ const Snd = (() => {
   const done = r => { const f = fin; fin = null; if (f) f(r); };
   A.addEventListener('ended', () => done('end'));
   A.addEventListener('error', () => { if (A.getAttribute('src')) done('error'); });
+  // A preview made by tools/preview.py joins the small files into a few big ones and lists them in PACK.
+  const packs = {}, urls = {};
+  function unpack(src) {
+    const [file, at, size] = PACK[src];
+    packs[file] = packs[file] || fetch(file).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).catch(e => { delete packs[file]; throw e; });
+    return packs[file].then(b => urls[src] = urls[src] || URL.createObjectURL(new Blob([b.slice(at, at + size)], { type: 'audio/mpeg' })));
+  }
   function play(src, rate) {
     stop();
     return new Promise(res => {
-      fin = res; A.src = src; A.muted = !!State.mute; A.playbackRate = rate || State.rate || 1;
-      const p = A.play(); if (p) p.catch(e => { if (e && e.name !== 'AbortError' && fin === res) done('blocked'); });
+      fin = res;
+      if (window.PACK && PACK[src] && !urls[src]) return unpack(src).then(() => { if (fin === res) start(urls[src]); }, () => { if (fin === res) done('error'); });
+      start(window.PACK && urls[src] || src);
     });
+    function start(from) {
+      const res = fin; A.src = from; A.muted = !!State.mute; A.playbackRate = rate || State.rate || 1;
+      const p = A.play(); if (p) p.catch(e => { if (e && e.name !== 'AbortError' && fin === res) done('blocked'); });
+    }
   }
   function stop() { if (!A.paused) A.pause(); done('stop'); }
   function tones(list, type = 'sine') {
